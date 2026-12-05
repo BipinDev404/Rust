@@ -91,7 +91,7 @@ export function ChallengesView({
         <div
           role="group"
           aria-label="Filter challenges by category"
-          className={`flex flex-wrap items-center gap-1 rounded-xl p-1 ${tokens.segmentTrack}`}
+          className={`no-scrollbar flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl p-1 sm:flex-wrap ${tokens.segmentTrack}`}
         >
           {CATEGORIES.map((cat) => {
             const active = category === cat;

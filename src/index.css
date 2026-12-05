@@ -25,6 +25,12 @@
     scroll-behavior: smooth;
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    background-color: #fbfbfd;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: #09090b;
   }
 
   h1, h2, h3, h4 {
@@ -75,6 +81,19 @@
 .custom-scrollbar::-webkit-scrollbar {
   width: 7px;
   height: 7px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .tabular-nums {

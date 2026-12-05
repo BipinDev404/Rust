@@ -371,11 +371,11 @@ export function ArticlesView({
       </div>
 
       {/* Topic & Level Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
         <div
           role="group"
           aria-label="Filter articles by topic"
-          className={`flex flex-wrap items-center gap-1 rounded-xl p-1 ${tokens.segmentTrack}`}
+          className={`no-scrollbar flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl p-1 sm:flex-wrap ${tokens.segmentTrack}`}
         >
           {ARTICLE_CATEGORIES.map((cat) => {
             const active = category === cat;
@@ -401,7 +401,7 @@ export function ArticlesView({
         <div
           role="group"
           aria-label="Filter articles by difficulty level"
-          className={`inline-flex items-center gap-1 rounded-xl p-1 ${tokens.segmentTrack}`}
+          className={`no-scrollbar inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto self-start rounded-xl p-1 ${tokens.segmentTrack}`}
         >
           {ARTICLE_LEVELS.map((lvl) => {
             const active = level === lvl;

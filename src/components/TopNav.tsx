@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
 import type { AppearanceMode, AppTab } from '../types/rust';
 
 interface TopNavProps {
@@ -18,6 +16,14 @@ const NAV_ITEMS: Array<{ id: AppTab; label: string }> = [
   { id: 'articles', label: 'Articles' },
 ];
 
+const MOBILE_TITLES: Record<AppTab, string> = {
+  dashboard: 'Home',
+  lessons: 'Lessons',
+  challenges: 'Challenges',
+  quizzes: 'Quizzes',
+  articles: 'Articles',
+};
+
 export function TopNav({
   activeTab,
   onSelectTab,
@@ -25,8 +31,8 @@ export function TopNav({
   appearance,
   hasStarted = false,
 }: TopNavProps) {
-  const [mobileOpen, setMobileOpen] = useState(false);
   const ctaLabel = hasStarted ? 'Continue Learning' : 'Start Learning';
+  const mobileCtaLabel = hasStarted ? 'Resume' : 'Start';
   const isDarkChrome = appearance !== 'porcelain';
 
   const headerBg = isDarkChrome
@@ -37,24 +43,28 @@ export function TopNav({
     ? 'bg-white text-zinc-950 hover:bg-zinc-200 focus-visible:outline-white'
     : 'bg-zinc-950 text-white hover:bg-zinc-800 focus-visible:outline-zinc-950';
 
-  const handleNavClick = (tab: AppTab) => {
-    onSelectTab(tab);
-    setMobileOpen(false);
-  };
-
   return (
     <header className={`sticky top-0 z-40 border-b backdrop-blur-md transition-colors duration-150 ${headerBg}`}>
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-5 sm:px-8">
+      <div className="mx-auto flex h-13 md:h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
         {/* Zone 1: Single-element Brand Wordmark */}
         <button
           type="button"
-          onClick={() => handleNavClick('dashboard')}
-          className="text-lg font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4"
+          onClick={() => onSelectTab('dashboard')}
+          className="flex min-h-[44px] items-center text-base md:text-lg font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4"
         >
           Rust
         </button>
 
-        {/* Zone 2: 5 concise single-line nav links */}
+        {/* Mobile Active Section Title (Native App Bar Center Slot) */}
+        <span
+          className={`md:hidden text-xs font-medium tracking-tight truncate ${
+            isDarkChrome ? 'text-zinc-400' : 'text-zinc-500'
+          }`}
+        >
+          {activeTab === 'dashboard' ? 'Learning Studio' : MOBILE_TITLES[activeTab]}
+        </span>
+
+        {/* Zone 2: Desktop 5 concise single-line nav links */}
         <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7">
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.id;
@@ -62,7 +72,7 @@ export function TopNav({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => handleNavClick(item.id)}
+                onClick={() => onSelectTab(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative py-1 text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive
@@ -86,77 +96,18 @@ export function TopNav({
           })}
         </nav>
 
-        {/* Zone 3: Single primary action (+ mobile menu trigger on small screens) */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Single primary action (compact on phone, full on desktop) */}
+        <div className="flex items-center shrink-0">
           <button
             type="button"
             onClick={onContinueLearning}
-            className={`hidden sm:inline-flex items-center justify-center rounded-lg px-4 py-2 text-xs font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 ${ctaClasses}`}
+            className={`inline-flex min-h-[36px] md:min-h-0 items-center justify-center rounded-lg px-3.5 md:px-4 py-1.5 md:py-2 text-xs font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 ${ctaClasses}`}
           >
-            {ctaLabel}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={mobileOpen}
-            className={`inline-flex md:hidden h-10 w-10 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
-              isDarkChrome
-                ? 'border-white/15 text-zinc-200 hover:bg-white/10'
-                : 'border-zinc-200 text-zinc-800 hover:bg-zinc-100'
-            }`}
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            <span className="md:hidden">{mobileCtaLabel}</span>
+            <span className="hidden md:inline">{ctaLabel}</span>
           </button>
         </div>
       </div>
-
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div
-          className={`md:hidden border-t px-5 py-4 ${
-            isDarkChrome ? 'border-white/10 bg-[#0D0D10]' : 'border-zinc-200 bg-white'
-          }`}
-        >
-          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleNavClick(item.id)}
-                  className={`flex min-h-11 items-center justify-between rounded-lg px-3 text-left text-sm font-medium transition-colors cursor-pointer ${
-                    isActive
-                      ? isDarkChrome
-                        ? 'bg-white/10 text-white'
-                        : 'bg-zinc-100 text-zinc-950'
-                      : isDarkChrome
-                        ? 'text-zinc-400 hover:text-white'
-                        : 'text-zinc-600 hover:text-zinc-950'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  {isActive && (
-                    <span className="text-xs font-normal opacity-75">Active</span>
-                  )}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onContinueLearning();
-              }}
-              className={`mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer ${ctaClasses}`}
-            >
-              {ctaLabel}
-            </button>
-          </nav>
-        </div>
-      )}
     </header>
   );
 }

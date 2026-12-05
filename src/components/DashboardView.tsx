@@ -91,9 +91,9 @@ export function DashboardView({
   };
 
   return (
-    <div className="space-y-10 pb-16">
+    <div className="space-y-6 pb-12 sm:space-y-10 sm:pb-16">
       {/* Workspace Appearance Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+      <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:pt-2">
         <div>
           <p className={`text-xs font-medium ${pageMutedText}`}>
             Rust Learning Studio · Level {rank.level} · {rank.title}
@@ -103,7 +103,7 @@ export function DashboardView({
         <div
           role="group"
           aria-label="Theme appearance switcher"
-          className={`inline-flex items-center gap-1 rounded-xl p-1 ${tokens.segmentTrack}`}
+          className={`no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl p-1 ${tokens.segmentTrack}`}
         >
           {APPEARANCE_OPTIONS.map((opt) => {
             const active = progress.appearance === opt.id;
@@ -129,16 +129,16 @@ export function DashboardView({
         aria-label="Learning spotlight"
         className={`grid overflow-hidden rounded-2xl border lg:grid-cols-12 items-stretch ${tokens.spotlightSurface} ${tokens.spotlightBorder}`}
       >
-        <div className="flex flex-col justify-between p-7 sm:p-10 lg:col-span-7">
+        <div className="flex flex-col justify-between p-5 sm:p-10 lg:col-span-7">
           <div>
             <p className="text-xs font-medium text-[#F08250]">
               {progress.completedLessonIds.length === 0 ? 'Start Here' : 'Up Next'} · Module{' '}
               {nextModule.number} · {nextLesson.durationMin} min
             </p>
-            <h1 className="mt-3 max-w-xl text-3xl font-semibold tracking-tight text-white sm:text-[2.5rem] sm:leading-[1.12]">
+            <h1 className="mt-2.5 max-w-xl text-2xl font-semibold tracking-tight text-white sm:mt-3 sm:text-[2.5rem] sm:leading-[1.12]">
               Master Rust from Hello, World to fearless systems code.
             </h1>
-            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-zinc-300">
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-300 sm:mt-4 sm:text-[15px]">
               {progress.completedLessonIds.length === 0 ? 'Begin with' : 'Continue with'}{' '}
               <strong className="font-medium text-white">{stripBackticks(nextLesson.title)}</strong>{' '}
               — <InlineCodeText text={nextLesson.summary} />
@@ -213,59 +213,56 @@ export function DashboardView({
         </div>
       </section>
 
-      {/* Full-Width 4-Column Tabular KPI Strip (Hairline Divided, Zero Nested Cards) */}
+      {/* Full-Width 4-Column Tabular KPI Strip (Crisp 2x2 on Phone, 4-Column on Desktop) */}
       <section
         aria-label="Learning progress metrics"
-        className={`grid grid-cols-2 divide-y sm:divide-y-0 sm:divide-x lg:grid-cols-4 rounded-2xl border ${tokens.divide} ${tokens.surface} ${tokens.border}`}
+        className={`grid grid-cols-2 overflow-hidden rounded-2xl border lg:grid-cols-4 ${tokens.surface} ${tokens.border}`}
       >
-        <div className="p-6">
+        <div className={`border-b border-r p-4 sm:p-6 lg:border-b-0 ${tokens.border}`}>
           <p className={`text-xs font-medium ${tokens.textMuted}`}>Current Streak</p>
-          <p className={`mt-2 font-mono text-3xl font-semibold tabular-nums ${tokens.textPrimary}`}>
+          <p className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums sm:mt-2 sm:text-3xl ${tokens.textPrimary}`}>
             {currentStreak}
-            <span className={`ml-1.5 font-sans text-sm font-normal ${tokens.textMuted}`}>
+            <span className={`ml-1 font-sans text-xs font-normal sm:ml-1.5 sm:text-sm ${tokens.textMuted}`}>
               {currentStreak === 1 ? 'day' : 'days'}
             </span>
           </p>
-          <p className={`mt-2 text-xs ${tokens.textMuted}`}>
-            Longest streak · {longestStreak} {longestStreak === 1 ? 'day' : 'days'}
+          <p className={`mt-1.5 text-[11px] sm:mt-2 sm:text-xs ${tokens.textMuted}`}>
+            Longest · {longestStreak} {longestStreak === 1 ? 'day' : 'days'}
           </p>
         </div>
 
-        <div className="p-6">
+        <div className={`border-b p-4 sm:p-6 lg:border-b-0 lg:border-r ${tokens.border}`}>
           <p className={`text-xs font-medium ${tokens.textMuted}`}>Experience Points</p>
-          <p className={`mt-2 font-mono text-3xl font-semibold tabular-nums ${tokens.textPrimary}`}>
+          <p className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums sm:mt-2 sm:text-3xl ${tokens.textPrimary}`}>
             {progress.totalXp.toLocaleString()}
-            <span className={`ml-1.5 font-sans text-sm font-normal ${tokens.textMuted}`}>XP</span>
+            <span className={`ml-1 font-sans text-xs font-normal sm:ml-1.5 sm:text-sm ${tokens.textMuted}`}>XP</span>
           </p>
-          <p className={`mt-2 text-xs ${tokens.accentText}`}>
-            Level {rank.level} · {rank.title}
+          <p className={`mt-1.5 truncate text-[11px] sm:mt-2 sm:text-xs ${tokens.accentText}`}>
+            Lv.{rank.level} · {rank.title}
           </p>
         </div>
 
-        <div className="p-6">
-          <p className={`text-xs font-medium ${tokens.textMuted}`}>Completed Modules</p>
-          <p className={`mt-2 font-mono text-3xl font-semibold tabular-nums ${tokens.textPrimary}`}>
+        <div className={`border-r p-4 sm:p-6 ${tokens.border}`}>
+          <p className={`text-xs font-medium ${tokens.textMuted}`}>Modules</p>
+          <p className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums sm:mt-2 sm:text-3xl ${tokens.textPrimary}`}>
             {completedModulesCount}
-            <span className={`font-sans text-base font-normal ${tokens.textMuted}`}>
+            <span className={`font-sans text-sm font-normal sm:text-base ${tokens.textMuted}`}>
               {' '}/ {modules.length}
             </span>
           </p>
-          <p className={`mt-2 text-xs ${tokens.textMuted}`}>
-            {progress.completedLessonIds.length}{' '}
-            {progress.completedLessonIds.length === 1 ? 'lesson' : 'lessons'} ·{' '}
-            {progress.readArticleIds.length}{' '}
-            {progress.readArticleIds.length === 1 ? 'article' : 'articles'} read
+          <p className={`mt-1.5 text-[11px] sm:mt-2 sm:text-xs ${tokens.textMuted}`}>
+            {progress.completedLessonIds.length} lessons · {progress.readArticleIds.length} read
           </p>
         </div>
 
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <p className={`text-xs font-medium ${tokens.textMuted}`}>Quiz Accuracy</p>
-          <p className={`mt-2 font-mono text-3xl font-semibold tabular-nums ${tokens.textPrimary}`}>
+          <p className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums sm:mt-2 sm:text-3xl ${tokens.textPrimary}`}>
             {progress.quizAttempts.length > 0 ? `${quizAccuracy}%` : '—'}
           </p>
-          <p className={`mt-2 text-xs ${tokens.textMuted}`}>
+          <p className={`mt-1.5 text-[11px] sm:mt-2 sm:text-xs ${tokens.textMuted}`}>
             {progress.quizAttempts.length}{' '}
-            {progress.quizAttempts.length === 1 ? 'quiz completed' : 'quizzes completed'}
+            {progress.quizAttempts.length === 1 ? 'quiz logged' : 'quizzes logged'}
           </p>
         </div>
       </section>

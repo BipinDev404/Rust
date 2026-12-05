@@ -52,6 +52,7 @@ export function LessonsView({
   const currentModule = modules.find((m) => m.id === lesson.moduleId) ?? modules[0];
   const nextLesson = allLessons[currentIndex + 1];
 
+  const [mobileCurriculumOpen, setMobileCurriculumOpen] = useState(false);
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(() => ({
     [currentModule.id]: true,
   }));
@@ -107,11 +108,42 @@ export function LessonsView({
     selectedQuizOption !== null && selectedQuizOption !== lesson.quickQuiz.correctIndex;
 
   return (
-    <div className="grid gap-8 pb-16 lg:grid-cols-12">
+    <div className="grid gap-5 pb-12 lg:grid-cols-12 lg:gap-8 lg:pb-16">
+      {/* Mobile Collapsible Curriculum Toggle */}
+      <div className="lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileCurriculumOpen((prev) => !prev)}
+          aria-expanded={mobileCurriculumOpen}
+          className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition-colors cursor-pointer ${tokens.surface} ${tokens.border}`}
+        >
+          <div className="min-w-0">
+            <p className={`text-[11px] font-medium ${tokens.accentText}`}>
+              Curriculum · Module {currentModule.number}
+            </p>
+            <p className={`truncate text-sm font-semibold ${tokens.textPrimary}`}>
+              {stripBackticks(lesson.title)}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className={`font-mono text-xs tabular-nums ${tokens.textMuted}`}>
+              {progress.completedLessonIds.length}/{allLessons.length}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-150 ${tokens.textMuted} ${
+                mobileCurriculumOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </div>
+        </button>
+      </div>
+
       {/* Collapsible Accordion Curriculum Sidebar */}
       <aside
         aria-label="Lesson curriculum"
-        className={`custom-scrollbar rounded-2xl border p-5 lg:col-span-4 lg:self-start lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto ${tokens.surface} ${tokens.border}`}
+        className={`custom-scrollbar rounded-2xl border p-4 sm:p-5 lg:col-span-4 lg:block lg:self-start lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto ${
+          mobileCurriculumOpen ? 'block max-h-[60vh] overflow-y-auto' : 'hidden'
+        } ${tokens.surface} ${tokens.border}`}
       >
         <div className={`flex items-baseline justify-between border-b pb-3.5 ${tokens.border}`}>
           <h2 className={`text-sm font-semibold ${tokens.textPrimary}`}>
@@ -178,7 +210,10 @@ export function LessonsView({
                         <button
                           key={item.id}
                           type="button"
-                          onClick={() => onSelectLesson(item.id)}
+                          onClick={() => {
+                            onSelectLesson(item.id);
+                            setMobileCurriculumOpen(false);
+                          }}
                           aria-current={selected ? 'true' : undefined}
                           className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
                             selected
@@ -209,7 +244,7 @@ export function LessonsView({
       </aside>
 
       {/* Main Editorial Lesson Workspace */}
-      <article className={`rounded-2xl border p-6 sm:p-10 lg:col-span-8 ${tokens.surface} ${tokens.border}`}>
+      <article className={`min-w-0 rounded-2xl border p-5 sm:p-10 lg:col-span-8 ${tokens.surface} ${tokens.border}`}>
         <div className={`flex flex-wrap items-center gap-2 text-xs ${tokens.textMuted}`}>
           <span className={`font-medium ${tokens.accentText}`}>
             Module {currentModule.number}
