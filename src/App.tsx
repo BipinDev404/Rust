@@ -18,12 +18,13 @@ import { ChallengesView } from './components/ChallengesView';
 import { QuizzesView } from './components/QuizzesView';
 import { ArticlesView } from './components/ArticlesView';
 
-const STORAGE_KEY = 'rustcraft_progress_v2';
+const STORAGE_KEY = 'rust_learning_progress_v3';
 
 function loadProgress(): UserProgress {
   try {
     window.localStorage.removeItem('rustcraft_progress_v1');
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const legacy = window.localStorage.getItem('rustcraft_progress_v2');
+    const raw = window.localStorage.getItem(STORAGE_KEY) ?? legacy;
     if (!raw) return createInitialProgress();
     const parsed = JSON.parse(raw) as Partial<UserProgress>;
     if (!parsed || typeof parsed.totalXp !== 'number') {
@@ -296,7 +297,7 @@ export default function App() {
         }`}
       >
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 text-xs sm:px-8">
-          <span>RustCraft · Interactive Rust Foundations</span>
+          <span>Rust · Interactive Learning Studio</span>
           <div className="flex items-center gap-6">
             <button
               type="button"

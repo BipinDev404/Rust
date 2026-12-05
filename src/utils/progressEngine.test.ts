@@ -21,7 +21,7 @@ test('rank progression advances accurately across XP tiers', () => {
 
   const r2 = getRankInfo(320);
   assert.equal(r2.level, 2);
-  assert.equal(r2.title, 'Syntax Craftsman');
+  assert.equal(r2.title, 'Syntax Builder');
   assert.ok(r2.progressPercent > 0 && r2.progressPercent < 100);
 
   const r6 = getRankInfo(3000);

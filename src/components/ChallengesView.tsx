@@ -19,6 +19,7 @@ const CATEGORIES = [
   'Control Flow',
   'Enums & Safety',
   'Collections',
+  'Traits & Generics',
 ] as const;
 
 export function ChallengesView({
@@ -72,15 +73,18 @@ export function ChallengesView({
       {/* Header & Interactive Category Filter */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
+          <p className={`font-mono text-xs tabular-nums ${tokens.accentText}`}>
+            {challenges.length} Hands-On Challenges · {progress.completedChallengeIds.length} solved
+          </p>
           <h1
-            className={`text-2xl font-semibold tracking-tight sm:text-3xl ${
+            className={`mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl ${
               isDarkPage ? 'text-white' : 'text-zinc-950'
             }`}
           >
             Coding Challenges
           </h1>
           <p className={`mt-1.5 text-sm ${isDarkPage ? 'text-zinc-400' : 'text-zinc-600'}`}>
-            Practice Rust syntax, ownership, and pattern matching with instant compiler diagnostics.
+            Practice Rust syntax, ownership, lifetimes, traits, and collections with instant compiler diagnostics.
           </p>
         </div>
 
@@ -191,48 +195,58 @@ export function ChallengesView({
           </section>
 
           {/* Challenge Queue */}
-          <div className={`divide-y rounded-2xl border ${tokens.divide} ${tokens.surface} ${tokens.border}`}>
-            {filtered.map((ch) => {
-              const selected = ch.id === activeChallenge.id;
-              const solved = progress.completedChallengeIds.includes(ch.id);
-              return (
-                <button
-                  key={ch.id}
-                  type="button"
-                  onClick={() => setSelectedId(ch.id)}
-                  className={`flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors cursor-pointer first:rounded-t-2xl last:rounded-b-2xl ${
-                    selected
-                      ? appearance === 'obsidian'
-                        ? 'bg-white text-zinc-950'
-                        : 'bg-zinc-950 text-white'
-                      : appearance === 'obsidian'
-                        ? 'hover:bg-white/[0.04]'
-                        : 'hover:bg-zinc-50'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{ch.title}</p>
-                    <p
-                      className={`mt-0.5 text-xs ${
-                        selected
-                          ? appearance === 'obsidian'
-                            ? 'text-zinc-600'
-                            : 'text-zinc-300'
-                          : tokens.textMuted
-                      }`}
-                    >
-                      {ch.category} · {ch.difficulty} · +{ch.xpReward} XP
-                    </p>
-                  </div>
-                  {solved && (
-                    <Check
-                      aria-label="Challenge solved"
-                      className="h-4 w-4 shrink-0 text-emerald-500"
-                    />
-                  )}
-                </button>
-              );
-            })}
+          <div className={`overflow-hidden rounded-2xl border ${tokens.surface} ${tokens.border}`}>
+            <div className={`flex items-center justify-between border-b px-5 py-3 ${tokens.border}`}>
+              <span className={`text-xs font-semibold ${tokens.textPrimary}`}>
+                Challenge Queue
+              </span>
+              <span className={`font-mono text-xs tabular-nums ${tokens.textMuted}`}>
+                {filtered.length} tasks
+              </span>
+            </div>
+            <div className={`custom-scrollbar max-h-[380px] overflow-y-auto divide-y ${tokens.divide}`}>
+              {filtered.map((ch) => {
+                const selected = ch.id === activeChallenge.id;
+                const solved = progress.completedChallengeIds.includes(ch.id);
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => setSelectedId(ch.id)}
+                    className={`flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors cursor-pointer ${
+                      selected
+                        ? appearance === 'obsidian'
+                          ? 'bg-white text-zinc-950'
+                          : 'bg-zinc-950 text-white'
+                        : appearance === 'obsidian'
+                          ? 'hover:bg-white/[0.04]'
+                          : 'hover:bg-zinc-50'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{ch.title}</p>
+                      <p
+                        className={`mt-0.5 text-xs ${
+                          selected
+                            ? appearance === 'obsidian'
+                              ? 'text-zinc-600'
+                              : 'text-zinc-300'
+                            : tokens.textMuted
+                        }`}
+                      >
+                        {ch.category} · {ch.difficulty} · +{ch.xpReward} XP
+                      </p>
+                    </div>
+                    {solved && (
+                      <Check
+                        aria-label="Challenge solved"
+                        className="h-4 w-4 shrink-0 text-emerald-500"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 

@@ -195,7 +195,7 @@ export function DashboardView({
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-900 to-black p-8 text-center">
-              <span className="font-mono text-sm text-zinc-400">RustCraft Architecture</span>
+              <span className="font-mono text-sm text-zinc-400">Rust Architecture</span>
             </div>
           )}
           <div

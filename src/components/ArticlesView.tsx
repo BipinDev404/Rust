@@ -1,6 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Search } from 'lucide-react';
-import type { AppearanceMode, RustArticle, UserProgress } from '../types/rust';
+import type {
+  AppearanceMode,
+  ArticleCategory,
+  ContentLevel,
+  RustArticle,
+  UserProgress,
+} from '../types/rust';
 import { getThemeTokens } from '../utils/themeTokens';
 import { CodeBlock } from './CodeBlock';
 import { InlineCodeText, stripBackticks } from './InlineCodeText';
@@ -12,13 +18,25 @@ interface ArticlesViewProps {
   onMarkArticleRead: (articleId: string, xpReward: number) => void;
 }
 
-const ARTICLE_CATEGORIES = [
+const ARTICLE_CATEGORIES: ReadonlyArray<'All' | ArticleCategory> = [
   'All',
+  'History & Origins',
+  'Basics & Syntax',
   'Memory Model',
-  'Performance',
-  'Concurrency',
   'Type System',
-] as const;
+  'Collections & Iterators',
+  'Performance',
+  'Concurrency & Systems',
+];
+
+const ARTICLE_LEVELS: ReadonlyArray<'All' | ContentLevel> = [
+  'All',
+  'Beginner',
+  'Intermediate',
+  'Advanced',
+];
+
+const PAGE_SIZE = 12;
 
 function ArticleArchitecturalSvg({ variant }: { variant: 'slices' | 'adt' }) {
   if (variant === 'slices') {
@@ -90,26 +108,44 @@ export function ArticlesView({
   appearance,
   onMarkArticleRead,
 }: ArticlesViewProps) {
-  const [category, setCategory] = useState<(typeof ARTICLE_CATEGORIES)[number]>('All');
+  const [category, setCategory] = useState<'All' | ArticleCategory>('All');
+  const [level, setLevel] = useState<'All' | ContentLevel>('All');
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [showAll, setShowAll] = useState(false);
   const [activeArticleId, setActiveArticleId] = useState<string | null>(null);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
 
   const tokens = getThemeTokens(appearance);
   const isDarkPage = appearance !== 'porcelain';
+  const isLightSurface = appearance !== 'obsidian';
 
-  const activeArticle = articles.find((a) => a.id === activeArticleId) ?? null;
+  const activeIndex = articles.findIndex((a) => a.id === activeArticleId);
+  const activeArticle = activeIndex >= 0 ? articles[activeIndex] : null;
+  const prevArticle = activeIndex > 0 ? articles[activeIndex - 1] : null;
+  const nextArticle =
+    activeIndex >= 0 && activeIndex + 1 < articles.length ? articles[activeIndex + 1] : null;
 
-  const filtered = articles.filter((a) => {
-    const matchesCat = category === 'All' || a.category === category;
+  const filtered = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
-    const matchesQuery =
-      trimmed.length === 0 ||
-      a.title.toLowerCase().includes(trimmed) ||
-      a.subtitle.toLowerCase().includes(trimmed) ||
-      a.category.toLowerCase().includes(trimmed);
-    return matchesCat && matchesQuery;
-  });
+    return articles.filter((a) => {
+      const matchesCat = category === 'All' || a.category === category;
+      const matchesLevel = level === 'All' || a.level === level;
+      const matchesQuery =
+        trimmed.length === 0 ||
+        a.title.toLowerCase().includes(trimmed) ||
+        a.subtitle.toLowerCase().includes(trimmed) ||
+        a.category.toLowerCase().includes(trimmed) ||
+        a.level.toLowerCase().includes(trimmed) ||
+        a.keyTakeaways.some((k) => k.toLowerCase().includes(trimmed));
+      return matchesCat && matchesLevel && matchesQuery;
+    });
+  }, [articles, category, level, query]);
+
+  const openArticle = (id: string) => {
+    setActiveArticleId(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Full Editorial Reader View
   if (activeArticle) {
@@ -126,7 +162,7 @@ export function ArticlesView({
           }`}
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Articles</span>
+          <span>Back to Articles ({articles.length})</span>
         </button>
 
         <article className={`overflow-hidden rounded-2xl border ${tokens.surface} ${tokens.border}`}>
@@ -153,6 +189,8 @@ export function ArticlesView({
               <span className={`font-medium ${tokens.accentText}`}>
                 {activeArticle.category}
               </span>
+              <span aria-hidden="true">·</span>
+              <span>{activeArticle.level}</span>
               <span aria-hidden="true">·</span>
               <span>{activeArticle.publishedLabel}</span>
               <span aria-hidden="true">·</span>
@@ -217,7 +255,11 @@ export function ArticlesView({
               className={`mt-10 flex flex-wrap items-center justify-between gap-4 border-t pt-6 ${tokens.border}`}
             >
               {isRead ? (
-                <span className="inline-flex items-center gap-2 text-sm font-medium text-emerald-500">
+                <span
+                  className={`inline-flex items-center gap-2 text-sm font-medium ${
+                    isLightSurface ? 'text-emerald-700' : 'text-emerald-400'
+                  }`}
+                >
                   <CheckCircle2 className="h-4 w-4" />
                   <span>Marked as read · +{activeArticle.xpReward} XP earned</span>
                 </span>
@@ -236,34 +278,71 @@ export function ArticlesView({
                 <span>{isRead ? 'Completed' : `Mark as Read (+${activeArticle.xpReward} XP)`}</span>
               </button>
             </div>
+
+            {/* Sequential Article Navigation */}
+            <div className={`mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-5 ${tokens.border}`}>
+              {prevArticle ? (
+                <button
+                  type="button"
+                  onClick={() => openArticle(prevArticle.id)}
+                  className={`inline-flex items-center gap-2 text-xs font-medium hover:underline cursor-pointer ${tokens.textSecondary}`}
+                >
+                  <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+                  <span className="max-w-[240px] truncate">{stripBackticks(prevArticle.title)}</span>
+                </button>
+              ) : (
+                <span />
+              )}
+              {nextArticle && (
+                <button
+                  type="button"
+                  onClick={() => openArticle(nextArticle.id)}
+                  className={`inline-flex items-center gap-2 text-xs font-medium hover:underline cursor-pointer ${tokens.textSecondary}`}
+                >
+                  <span className="max-w-[240px] truncate">{stripBackticks(nextArticle.title)}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              )}
+            </div>
           </div>
         </article>
       </div>
     );
   }
 
-  // Editorial Library Gallery
-  const leadArticle = filtered[0];
-  const restArticles = filtered.slice(1);
+  // Pagination calculation
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageArticles = showAll
+    ? filtered
+    : filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const showLeadFeature = safePage === 1 && !showAll && pageArticles.length > 0 && Boolean(pageArticles[0].image);
+  const leadArticle = showLeadFeature ? pageArticles[0] : null;
+  const gridArticles = showLeadFeature ? pageArticles.slice(1) : pageArticles;
 
   return (
-    <div className="space-y-8 pb-16">
+    <div className="space-y-7 pb-16">
+      {/* Header & Live Search */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
+          <p className={`font-mono text-xs tabular-nums ${tokens.accentText}`}>
+            {articles.length} Articles · {progress.readArticleIds.length} read · Beginner to Advanced
+          </p>
           <h1
-            className={`text-2xl font-semibold tracking-tight sm:text-3xl ${
+            className={`mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl ${
               isDarkPage ? 'text-white' : 'text-zinc-950'
             }`}
           >
-            Rust Engineering Articles
+            Rust Engineering Library
           </h1>
-          <p className={`mt-1.5 max-w-xl text-sm ${isDarkPage ? 'text-zinc-400' : 'text-zinc-600'}`}>
-            Clear, deeply written guides explaining why Rust works the way it does—from memory ownership to fearless concurrency.
+          <p className={`mt-1.5 max-w-2xl text-sm ${isDarkPage ? 'text-zinc-400' : 'text-zinc-600'}`}>
+            <InlineCodeText text="Real, deeply written guides spanning Rust’s origins, how `rustc` is built, ownership, traits, concurrency, WebAssembly, and embedded systems." />
           </p>
         </div>
 
         {/* Live Search Input */}
-        <div className="relative w-full sm:w-64">
+        <div className="relative w-full sm:w-72">
           <label htmlFor="article-search" className="sr-only">
             Search Rust articles
           </label>
@@ -277,8 +356,11 @@ export function ArticlesView({
             id="article-search"
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search articles..."
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search 52 articles (e.g. Graydon, MIR)..."
             className={`h-10 w-full rounded-xl border pl-10 pr-3.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-[#E86F38]/50 ${
               isDarkPage
                 ? 'border-white/12 bg-[#121215] text-white placeholder:text-zinc-500'
@@ -288,28 +370,59 @@ export function ArticlesView({
         </div>
       </div>
 
-      {/* Category Filter Tabs */}
-      <div
-        role="group"
-        aria-label="Filter articles by topic"
-        className={`inline-flex flex-wrap items-center gap-1 rounded-xl p-1 ${tokens.segmentTrack}`}
-      >
-        {ARTICLE_CATEGORIES.map((cat) => {
-          const active = category === cat;
-          return (
-            <button
-              key={cat}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setCategory(cat)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                active ? tokens.segmentActive : tokens.segmentInactive
-              }`}
-            >
-              {cat}
-            </button>
-          );
-        })}
+      {/* Topic & Level Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="group"
+          aria-label="Filter articles by topic"
+          className={`flex flex-wrap items-center gap-1 rounded-xl p-1 ${tokens.segmentTrack}`}
+        >
+          {ARTICLE_CATEGORIES.map((cat) => {
+            const active = category === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setCategory(cat);
+                  setPage(1);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  active ? tokens.segmentActive : tokens.segmentInactive
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          role="group"
+          aria-label="Filter articles by difficulty level"
+          className={`inline-flex items-center gap-1 rounded-xl p-1 ${tokens.segmentTrack}`}
+        >
+          {ARTICLE_LEVELS.map((lvl) => {
+            const active = level === lvl;
+            return (
+              <button
+                key={lvl}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setLevel(lvl);
+                  setPage(1);
+                }}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  active ? tokens.segmentActive : tokens.segmentInactive
+                }`}
+              >
+                {lvl === 'All' ? 'All Levels' : lvl}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {filtered.length === 0 ? (
@@ -318,13 +431,15 @@ export function ArticlesView({
             No articles match “{query}”
           </p>
           <p className={`mt-1 text-sm ${tokens.textMuted}`}>
-            Try clearing your search or selecting another topic.
+            Try clearing your search or switching topic or level filters.
           </p>
           <button
             type="button"
             onClick={() => {
               setQuery('');
               setCategory('All');
+              setLevel('All');
+              setPage(1);
             }}
             className={`mt-4 inline-flex h-10 items-center rounded-xl px-4 text-xs font-semibold cursor-pointer ${tokens.primaryBtn}`}
           >
@@ -338,8 +453,8 @@ export function ArticlesView({
             <article
               className={`grid overflow-hidden rounded-2xl border lg:grid-cols-12 items-stretch ${tokens.surface} ${tokens.border}`}
             >
-              <div className="aspect-[4/3] lg:aspect-auto lg:col-span-6 bg-[#0D0D10] overflow-hidden">
-                {leadArticle.image && !brokenImages[leadArticle.id] ? (
+              <div className="aspect-[16/10] lg:aspect-auto lg:col-span-5 bg-[#0D0D10] overflow-hidden">
+                {leadArticle.image && !brokenImages[leadArticle.id] && (
                   <img
                     src={leadArticle.image}
                     alt={leadArticle.imageAlt ?? leadArticle.title}
@@ -349,21 +464,17 @@ export function ArticlesView({
                     }
                     className="h-full w-full object-cover"
                   />
-                ) : leadArticle.svgDiagram ? (
-                  <ArticleArchitecturalSvg variant={leadArticle.svgDiagram} />
-                ) : (
-                  <div className="flex h-full items-center justify-center p-6 font-mono text-xs text-zinc-400">
-                    {leadArticle.category}
-                  </div>
                 )}
               </div>
 
-              <div className="flex flex-col justify-between p-7 sm:p-9 lg:col-span-6">
+              <div className="flex flex-col justify-between p-7 sm:p-9 lg:col-span-7">
                 <div>
                   <div className={`flex flex-wrap items-center gap-2 text-xs ${tokens.textMuted}`}>
                     <span className={`font-medium ${tokens.accentText}`}>
                       {leadArticle.category}
                     </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{leadArticle.level}</span>
                     <span aria-hidden="true">·</span>
                     <span>{leadArticle.readTimeMin} min read</span>
                     <span aria-hidden="true">·</span>
@@ -371,7 +482,9 @@ export function ArticlesView({
                     {progress.readArticleIds.includes(leadArticle.id) && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-medium text-emerald-500">Read</span>
+                        <span className={`font-medium ${isLightSurface ? 'text-emerald-700' : 'text-emerald-400'}`}>
+                          Read
+                        </span>
                       </>
                     )}
                   </div>
@@ -384,10 +497,10 @@ export function ArticlesView({
                   </p>
                 </div>
 
-                <div className="mt-7">
+                <div className="mt-6">
                   <button
                     type="button"
-                    onClick={() => setActiveArticleId(leadArticle.id)}
+                    onClick={() => openArticle(leadArticle.id)}
                     className={`inline-flex h-10 items-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${tokens.primaryBtn}`}
                   >
                     <span>Read Article</span>
@@ -398,54 +511,62 @@ export function ArticlesView({
             </article>
           )}
 
-          {/* Remaining Articles Grid */}
-          {restArticles.length > 0 && (
-            <div className="grid gap-6 md:grid-cols-2">
-              {restArticles.map((article) => {
+          {/* Editorial Articles Grid */}
+          {gridArticles.length > 0 && (
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {gridArticles.map((article) => {
                 const isRead = progress.readArticleIds.includes(article.id);
+                const hasVisual =
+                  (Boolean(article.image) && !brokenImages[article.id]) ||
+                  Boolean(article.svgDiagram);
+
                 return (
                   <article
                     key={article.id}
-                    className={`flex flex-col overflow-hidden rounded-2xl border ${tokens.surface} ${tokens.border}`}
+                    className={`flex flex-col overflow-hidden rounded-2xl border transition-colors ${tokens.surface} ${tokens.border}`}
                   >
-                    <div className="aspect-[4/3] w-full overflow-hidden bg-[#0D0D10]">
-                      {article.image && !brokenImages[article.id] ? (
-                        <img
-                          src={article.image}
-                          alt={article.imageAlt ?? article.title}
-                          referrerPolicy="no-referrer"
-                          onError={() =>
-                            setBrokenImages((prev) => ({ ...prev, [article.id]: true }))
-                          }
-                          className="h-full w-full object-cover"
-                        />
-                      ) : article.svgDiagram ? (
-                        <ArticleArchitecturalSvg variant={article.svgDiagram} />
-                      ) : (
-                        <div className="flex h-full items-center justify-center p-6 font-mono text-xs text-zinc-400">
-                          {article.category}
-                        </div>
-                      )}
-                    </div>
+                    {hasVisual && (
+                      <div className="aspect-[16/9] w-full overflow-hidden bg-[#0D0D10]">
+                        {article.image && !brokenImages[article.id] ? (
+                          <img
+                            src={article.image}
+                            alt={article.imageAlt ?? article.title}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setBrokenImages((prev) => ({ ...prev, [article.id]: true }))
+                            }
+                            className="h-full w-full object-cover"
+                          />
+                        ) : article.svgDiagram ? (
+                          <ArticleArchitecturalSvg variant={article.svgDiagram} />
+                        ) : null}
+                      </div>
+                    )}
 
                     <div className="flex flex-1 flex-col justify-between p-6">
                       <div>
-                        <div className={`flex flex-wrap items-center gap-2 text-xs ${tokens.textMuted}`}>
+                        <div className={`flex flex-wrap items-center gap-1.5 text-xs ${tokens.textMuted}`}>
                           <span className={`font-medium ${tokens.accentText}`}>
                             {article.category}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span>{article.readTimeMin} min read</span>
+                          <span>{article.level}</span>
                           <span aria-hidden="true">·</span>
-                          <span className="font-mono tabular-nums">+{article.xpReward} XP</span>
+                          <span>{article.readTimeMin}m</span>
                           {isRead && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="font-medium text-emerald-500">Read</span>
+                              <span
+                                className={`font-medium ${
+                                  isLightSurface ? 'text-emerald-700' : 'text-emerald-400'
+                                }`}
+                              >
+                                Read
+                              </span>
                             </>
                           )}
                         </div>
-                        <h3 className={`mt-2.5 text-lg font-semibold tracking-[-0.01em] ${tokens.textPrimary}`}>
+                        <h3 className={`mt-2.5 text-base font-semibold leading-snug tracking-[-0.01em] ${tokens.textPrimary}`}>
                           {stripBackticks(article.title)}
                         </h3>
                         <p className={`mt-2 text-sm leading-relaxed ${tokens.textSecondary}`}>
@@ -453,11 +574,14 @@ export function ArticlesView({
                         </p>
                       </div>
 
-                      <div className="mt-5">
+                      <div className={`mt-5 flex items-center justify-between border-t pt-4 ${tokens.border}`}>
+                        <span className={`font-mono text-xs tabular-nums ${tokens.textMuted}`}>
+                          +{article.xpReward} XP
+                        </span>
                         <button
                           type="button"
-                          onClick={() => setActiveArticleId(article.id)}
-                          className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${tokens.secondaryBtn}`}
+                          onClick={() => openArticle(article.id)}
+                          className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${tokens.secondaryBtn}`}
                         >
                           <span>Read Guide</span>
                           <ArrowRight className="h-3.5 w-3.5" />
@@ -467,6 +591,77 @@ export function ArticlesView({
                   </article>
                 );
               })}
+            </div>
+          )}
+
+          {/* Clean Pagination Controls */}
+          {filtered.length > PAGE_SIZE && (
+            <div className={`flex flex-wrap items-center justify-between gap-4 border-t pt-6 ${tokens.border}`}>
+              <span className={`font-mono text-xs tabular-nums ${tokens.textMuted}`}>
+                {showAll
+                  ? `Showing all ${filtered.length} articles`
+                  : `Showing ${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(
+                      safePage * PAGE_SIZE,
+                      filtered.length
+                    )} of ${filtered.length} articles`}
+              </span>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {!showAll && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => {
+                        setPage((p) => Math.max(1, p - 1));
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`inline-flex h-9 items-center gap-1 rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${tokens.secondaryBtn}`}
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      <span>Prev</span>
+                    </button>
+
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((pNum) => (
+                      <button
+                        key={pNum}
+                        type="button"
+                        onClick={() => {
+                          setPage(pNum);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        aria-current={pNum === safePage ? 'page' : undefined}
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-lg font-mono text-xs font-medium tabular-nums transition-colors cursor-pointer ${
+                          pNum === safePage ? tokens.primaryBtn : tokens.secondaryBtn
+                        }`}
+                      >
+                        {pNum}
+                      </button>
+                    ))}
+
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => {
+                        setPage((p) => Math.min(totalPages, p + 1));
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`inline-flex h-9 items-center gap-1 rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${tokens.secondaryBtn}`}
+                    >
+                      <span>Next</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setShowAll((prev) => !prev)}
+                  className={`inline-flex h-9 items-center rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer ${tokens.secondaryBtn}`}
+                >
+                  {showAll ? 'Paginate (12/page)' : `Show all ${filtered.length}`}
+                </button>
+              </div>
             </div>
           )}
         </div>

@@ -51,7 +51,7 @@ export function TopNav({
           onClick={() => handleNavClick('dashboard')}
           className="text-lg font-semibold tracking-tight whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4"
         >
-          RustCraft
+          Rust
         </button>
 
         {/* Zone 2: 5 concise single-line nav links */}

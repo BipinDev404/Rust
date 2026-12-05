@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
-import type { AppearanceMode, RustQuiz, UserProgress } from '../types/rust';
+import type { AppearanceMode, ContentLevel, RustQuiz, UserProgress } from '../types/rust';
 import { getThemeTokens } from '../utils/themeTokens';
 import { CodeBlock } from './CodeBlock';
 import { InlineCodeText } from './InlineCodeText';
@@ -12,12 +12,20 @@ interface QuizzesViewProps {
   onCompleteQuiz: (quizId: string, score: number, total: number, xpReward: number) => void;
 }
 
+const QUIZ_LEVELS: ReadonlyArray<'All' | ContentLevel> = [
+  'All',
+  'Beginner',
+  'Intermediate',
+  'Advanced',
+];
+
 export function QuizzesView({
   quizzes,
   progress,
   appearance,
   onCompleteQuiz,
 }: QuizzesViewProps) {
+  const [levelFilter, setLevelFilter] = useState<'All' | ContentLevel>('All');
   const [activeQuizId, setActiveQuizId] = useState<string | null>(null);
   const [questionIdx, setQuestionIdx] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
@@ -26,15 +34,21 @@ export function QuizzesView({
 
   const tokens = getThemeTokens(appearance);
   const isDarkPage = appearance !== 'porcelain';
+  const isLightSurface = appearance !== 'obsidian';
 
   const dailySprintQuiz: RustQuiz = useMemo(() => {
-    const picked = quizzes.slice(0, 5).map((q) => q.questions[0]);
+    const picked = quizzes
+      .filter((_, idx) => idx % 2 === 0)
+      .slice(0, 8)
+      .map((q) => q.questions[0]);
     return {
       id: 'quiz-daily-sprint',
       moduleId: 'all',
       title: 'Quick Daily Mix Sprint',
-      description: 'Five handpicked Rust questions spanning mutability, control flow, ownership, enums, and error safety.',
-      xpReward: 150,
+      level: 'Intermediate',
+      description:
+        'Eight handpicked Rust questions spanning basics, ownership, lifetimes, traits, concurrency, and systems performance.',
+      xpReward: 180,
       questions: picked,
     };
   }, [quizzes]);
@@ -42,12 +56,26 @@ export function QuizzesView({
   const allQuizzes = useMemo(() => [dailySprintQuiz, ...quizzes], [dailySprintQuiz, quizzes]);
   const activeQuiz = allQuizzes.find((q) => q.id === activeQuizId) ?? null;
 
+  const filteredQuizzes = useMemo(
+    () =>
+      levelFilter === 'All'
+        ? quizzes
+        : quizzes.filter((q) => q.level === levelFilter),
+    [quizzes, levelFilter]
+  );
+
+  const totalQuestionsCount = useMemo(
+    () => quizzes.reduce((acc, q) => acc + q.questions.length, 0),
+    [quizzes]
+  );
+
   const startQuiz = (quizId: string) => {
     setActiveQuizId(quizId);
     setQuestionIdx(0);
     setSelectedOption(null);
     setAnswers([]);
     setFinished(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const getBestScore = (quizId: string) => {
@@ -254,7 +282,13 @@ export function QuizzesView({
             >
               <p
                 className={`text-xs font-semibold ${
-                  isCorrect ? 'text-emerald-500' : 'text-rose-500'
+                  isCorrect
+                    ? isLightSurface
+                      ? 'text-emerald-700'
+                      : 'text-emerald-400'
+                    : isLightSurface
+                      ? 'text-rose-700'
+                      : 'text-rose-400'
                 }`}
               >
                 {isCorrect ? 'Correct Answer' : 'Not quite — here is why'}
@@ -284,17 +318,45 @@ export function QuizzesView({
   // Quiz Selection Hub
   return (
     <div className="space-y-8 pb-16">
-      <div>
-        <h1
-          className={`text-2xl font-semibold tracking-tight sm:text-3xl ${
-            isDarkPage ? 'text-white' : 'text-zinc-950'
-          }`}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className={`font-mono text-xs tabular-nums ${tokens.accentText}`}>
+            {quizzes.length} Topic Quizzes · {totalQuestionsCount} Questions
+          </p>
+          <h1
+            className={`mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl ${
+              isDarkPage ? 'text-white' : 'text-zinc-950'
+            }`}
+          >
+            Interactive Quizzes
+          </h1>
+          <p className={`mt-1.5 max-w-2xl text-sm ${isDarkPage ? 'text-zinc-400' : 'text-zinc-600'}`}>
+            Test your understanding of Rust’s compiler, borrow checker, lifetimes, concurrency, and systems idioms.
+          </p>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Filter quizzes by level"
+          className={`inline-flex items-center gap-1 rounded-xl p-1 ${tokens.segmentTrack}`}
         >
-          Interactive Quizzes
-        </h1>
-        <p className={`mt-1.5 max-w-2xl text-sm ${isDarkPage ? 'text-zinc-400' : 'text-zinc-600'}`}>
-          Test your understanding of Rust’s compiler, borrow checker, and idioms. Every completed quiz updates your accuracy and XP on the dashboard.
-        </p>
+          {QUIZ_LEVELS.map((lvl) => {
+            const active = levelFilter === lvl;
+            return (
+              <button
+                key={lvl}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setLevelFilter(lvl)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  active ? tokens.segmentActive : tokens.segmentInactive
+                }`}
+              >
+                {lvl === 'All' ? 'All Levels' : lvl}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Featured Daily Mixed Sprint */}
@@ -323,9 +385,9 @@ export function QuizzesView({
         </button>
       </section>
 
-      {/* Module Quiz Grid */}
+      {/* Topic Quiz Grid */}
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {quizzes.map((quiz, idx) => {
+        {filteredQuizzes.map((quiz, idx) => {
           const best = getBestScore(quiz.id);
           return (
             <div
@@ -335,7 +397,7 @@ export function QuizzesView({
               <div>
                 <div className={`flex items-center justify-between text-xs ${tokens.textMuted}`}>
                   <span className="font-mono tabular-nums">
-                    Quiz {String(idx + 1).padStart(2, '0')}
+                    {String(idx + 1).padStart(2, '0')} · {quiz.level}
                   </span>
                   <span className="font-mono tabular-nums">
                     {quiz.questions.length} Qs · +{quiz.xpReward} XP
@@ -349,7 +411,7 @@ export function QuizzesView({
                 </p>
               </div>
 
-              <div className="mt-6 flex items-center justify-between border-t pt-4 border-current/10">
+              <div className={`mt-6 flex items-center justify-between border-t pt-4 ${tokens.border}`}>
                 <span className={`font-mono text-xs tabular-nums ${tokens.textMuted}`}>
                   {best
                     ? `Best: ${best.score}/${best.total} (${Math.round(

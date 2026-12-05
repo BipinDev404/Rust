@@ -1206,7 +1206,7 @@ println!("{} and {}", original, copy);`,
 }
 
 fn main() {
-    let title = String::from("RustCraft");
+    let title = String::from("Rustacean");
     // Pass an immutable reference instead of moving ownership
     let len = measure(title);
     println!("{} has {} bytes", title, len);
@@ -1216,11 +1216,11 @@ fn main() {
 }
 
 fn main() {
-    let title = String::from("RustCraft");
+    let title = String::from("Rustacean");
     let len = measure(&title);
     println!("{} has {} bytes", title, len);
 }`,
-          expectedOutput: 'RustCraft has 9 bytes',
+          expectedOutput: 'Rustacean has 9 bytes',
           xpReward: 70,
           rules: [
             {

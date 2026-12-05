@@ -67,10 +67,18 @@ export interface RustModule {
   lessons: RustLesson[];
 }
 
+export type ChallengeCategory =
+  | 'Syntax'
+  | 'Ownership'
+  | 'Control Flow'
+  | 'Enums & Safety'
+  | 'Collections'
+  | 'Traits & Generics';
+
 export interface RustChallenge {
   id: string;
   title: string;
-  category: 'Syntax' | 'Ownership' | 'Control Flow' | 'Enums & Safety' | 'Collections';
+  category: ChallengeCategory;
   difficulty: Difficulty;
   xpReward: number;
   estimatedMin: number;
@@ -93,10 +101,13 @@ export interface QuizQuestion {
   explanation: string;
 }
 
+export type ContentLevel = 'Beginner' | 'Intermediate' | 'Advanced';
+
 export interface RustQuiz {
   id: string;
   moduleId: string;
   title: string;
+  level: ContentLevel;
   description: string;
   xpReward: number;
   questions: QuizQuestion[];
@@ -109,11 +120,21 @@ export interface ArticleSection {
   codeTitle?: string;
 }
 
+export type ArticleCategory =
+  | 'History & Origins'
+  | 'Basics & Syntax'
+  | 'Memory Model'
+  | 'Type System'
+  | 'Collections & Iterators'
+  | 'Performance'
+  | 'Concurrency & Systems';
+
 export interface RustArticle {
   id: string;
   title: string;
   subtitle: string;
-  category: 'Memory Model' | 'Performance' | 'Concurrency' | 'Type System';
+  category: ArticleCategory;
+  level: ContentLevel;
   readTimeMin: number;
   publishedLabel: string;
   xpReward: number;

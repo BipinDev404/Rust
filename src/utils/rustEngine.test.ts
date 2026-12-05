@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { checkBalancedDelimiters, evaluateRustCode, tokenizeRustLine } from './rustEngine';
 import { ALL_LESSONS, RUST_MODULES } from '../data/lessons';
 import { RUST_CHALLENGES } from '../data/challenges';
+import { RUST_ARTICLES } from '../data/articles';
+import { RUST_QUIZZES } from '../data/quizzes';
 
 test('checkBalancedDelimiters validates balanced and unbalanced Rust snippets', () => {
   assert.equal(checkBalancedDelimiters('fn main() { let s = "hi { )"; }').ok, true);
@@ -83,7 +85,11 @@ test('all lesson exercise solutions pass and starter templates fail', () => {
   }
 });
 
-test('all coding challenge solutions pass and starter templates fail', () => {
+test('all 20 coding challenge solutions pass and starter templates fail', () => {
+  assert.ok(
+    RUST_CHALLENGES.length >= 20,
+    `Expected at least 20 challenges, found ${RUST_CHALLENGES.length}`
+  );
   for (const challenge of RUST_CHALLENGES) {
     const starterRes = evaluateRustCode(
       challenge.starterCode,
@@ -107,6 +113,55 @@ test('all coding challenge solutions pass and starter templates fail', () => {
       `Solution for challenge ${challenge.id} failed: ${solutionRes.failedRule?.errorMessage}`
     );
     assert.equal(solutionRes.simulatedOutput, challenge.expectedOutput);
+  }
+});
+
+test('article library has 50+ authentic articles spanning Beginner to Advanced', () => {
+  assert.ok(
+    RUST_ARTICLES.length >= 50,
+    `Expected at least 50 articles, found ${RUST_ARTICLES.length}`
+  );
+  const ids = new Set<string>();
+  const levels = new Set<string>();
+
+  for (const art of RUST_ARTICLES) {
+    assert.equal(ids.has(art.id), false, `Duplicate article id: ${art.id}`);
+    ids.add(art.id);
+    levels.add(art.level);
+    assert.ok(art.title.trim().length > 8);
+    assert.ok(art.keyTakeaways.length >= 2);
+    assert.ok(art.sections.length >= 1);
+  }
+
+  assert.equal(levels.has('Beginner'), true);
+  assert.equal(levels.has('Intermediate'), true);
+  assert.equal(levels.has('Advanced'), true);
+  assert.equal(
+    RUST_ARTICLES.some((a) => a.id === 'art-what-is-rust'),
+    true
+  );
+  assert.equal(
+    RUST_ARTICLES.some((a) => a.id === 'art-who-made-rust'),
+    true
+  );
+  assert.equal(
+    RUST_ARTICLES.some((a) => a.id === 'art-how-rust-is-built'),
+    true
+  );
+});
+
+test('quiz library has 16 topic quizzes with valid questions and answers', () => {
+  assert.ok(
+    RUST_QUIZZES.length >= 16,
+    `Expected at least 16 quizzes, found ${RUST_QUIZZES.length}`
+  );
+  for (const quiz of RUST_QUIZZES) {
+    assert.ok(quiz.questions.length >= 4, `Quiz ${quiz.id} should have at least 4 questions`);
+    for (const q of quiz.questions) {
+      assert.ok(q.options.length >= 3);
+      assert.ok(q.correctIndex >= 0 && q.correctIndex < q.options.length);
+      assert.ok(q.explanation.trim().length > 10);
+    }
   }
 });
 

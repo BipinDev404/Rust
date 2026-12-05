@@ -2,7 +2,7 @@ import type { Achievement, QuizAttempt, RankInfo, RustModule, UserProgress } fro
 
 export const RANKS: Array<{ level: number; title: string; minXp: number }> = [
   { level: 1, title: 'Novice Ferrisian', minXp: 0 },
-  { level: 2, title: 'Syntax Craftsman', minXp: 250 },
+  { level: 2, title: 'Syntax Builder', minXp: 250 },
   { level: 3, title: 'Borrow Apprentice', minXp: 600 },
   { level: 4, title: 'Trait Architect', minXp: 1100 },
   { level: 5, title: 'Lifetime Engineer', minXp: 1750 },
